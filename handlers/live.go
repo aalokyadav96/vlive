@@ -3,7 +3,6 @@ package handlers
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -62,15 +61,17 @@ func GetActiveLive(w http.ResponseWriter, r *http.Request, _ httprouter.Params) 
 		return
 	}
 
-	scheme := "http"
-	wsScheme := "ws"
-	if r.TLS != nil {
-		scheme = "https"
-		wsScheme = "wss"
-	}
+	// scheme := "http"
+	// wsScheme := "ws"
+	// if r.TLS != nil {
+	// 	scheme = "https"
+	// 	wsScheme = "wss"
+	// }
 
-	live.StreamUrl = fmt.Sprintf("%s://%s/streams/%s.m3u8", scheme, r.Host, live.LiveID)
-	live.WsUrl = fmt.Sprintf("%s://%s/ws/live", wsScheme, r.Host)
+	// live.StreamUrl = fmt.Sprintf("%s://%s/streams/%s.m3u8", scheme, r.Host, live.LiveID)
+	live.StreamUrl = getLiveData(live.LiveID, r)
+	// live.WsUrl = fmt.Sprintf("%s://%s/ws/live", wsScheme, r.Host)
+	live.WsUrl = getWSUrl(r)
 
 	writeJSON(w, live)
 }
@@ -107,13 +108,6 @@ func InitLive(w http.ResponseWriter, r *http.Request, _ httprouter.Params) {
 	liveID := utils.GenerateRandomString(14)
 	streamKey := utils.GenerateRandomString(24)
 
-	scheme := "http"
-	wsScheme := "ws"
-	if r.TLS != nil {
-		scheme = "https"
-		wsScheme = "wss"
-	}
-
 	live := models.Live{
 		LiveID:      liveID,
 		CreatorID:   payload.CreatorID,
@@ -127,8 +121,8 @@ func InitLive(w http.ResponseWriter, r *http.Request, _ httprouter.Params) {
 		StartedAt:   now,
 		BannerUrl:   payload.BannerURL,
 		StreamKey:   streamKey,
-		StreamUrl:   fmt.Sprintf("%s://%s/streams/%s.m3u8", scheme, r.Host, liveID),
-		WsUrl:       fmt.Sprintf("%s://%s/ws/live", wsScheme, r.Host),
+		StreamUrl:   getLiveData(liveID, r),
+		WsUrl:       getWSUrl(r),
 		Likes:       0,
 		Views:       0,
 		Tags:        payload.Tags,
@@ -262,18 +256,13 @@ func GetLiveByID(w http.ResponseWriter, r *http.Request, ps httprouter.Params) {
 		return
 	}
 
-	scheme := "http"
-	wsScheme := "ws"
-	if r.TLS != nil {
-		scheme = "https"
-		wsScheme = "wss"
-	}
-
 	if live.StreamUrl == "" {
-		live.StreamUrl = fmt.Sprintf("%s://%s/streams/%s.m3u8", scheme, r.Host, live.LiveID)
+		// live.StreamUrl = fmt.Sprintf("%s://%s/streams/%s.m3u8", scheme, r.Host, live.LiveID)
+		live.StreamUrl = getLiveData(live.LiveID, r)
 	}
 	if live.WsUrl == "" {
-		live.WsUrl = fmt.Sprintf("%s://%s/ws/live", wsScheme, r.Host)
+		// live.WsUrl = fmt.Sprintf("%s://%s/ws/live", wsScheme, r.Host)
+		live.WsUrl = getWSUrl(r)
 	}
 
 	writeJSON(w, live)
